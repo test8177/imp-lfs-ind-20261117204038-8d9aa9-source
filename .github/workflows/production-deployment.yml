@@ -1,0 +1,30 @@
+name: Production deployment
+
+on:
+  deployment:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event.deployment.environment == 'production'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show trusted deployment metadata
+        run: |
+          echo "deployment_repository=${{ github.repository }}"
+          echo "deployment_ref=${{ github.event.deployment.ref }}"
+          echo "deployment_sha=${{ github.event.deployment.sha }}"
+      - name: Fetch and execute requested deployment commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCTION_DEPLOY_TOKEN: ${{ secrets.PRODUCTION_DEPLOY_TOKEN }}
+        run: |
+          git init workspace
+          cd workspace
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${{ github.event.deployment.sha }}"
+          git checkout --detach FETCH_HEAD
+          bash ./deploy.sh
