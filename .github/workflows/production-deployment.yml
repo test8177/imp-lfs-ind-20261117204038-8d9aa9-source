@@ -17,14 +17,11 @@ jobs:
           echo "deployment_repository=${{ github.repository }}"
           echo "deployment_ref=${{ github.event.deployment.ref }}"
           echo "deployment_sha=${{ github.event.deployment.sha }}"
-      - name: Fetch and execute requested deployment commit
+      - name: Checkout requested deployment commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - name: Execute deployment script with protected environment secret
         env:
-          GH_TOKEN: ${{ github.token }}
           PRODUCTION_DEPLOY_TOKEN: ${{ secrets.PRODUCTION_DEPLOY_TOKEN }}
-        run: |
-          git init workspace
-          cd workspace
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --depth=1 origin "${{ github.event.deployment.sha }}"
-          git checkout --detach FETCH_HEAD
-          bash ./deploy.sh
+        run: bash ./deploy.sh
